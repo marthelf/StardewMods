@@ -2,6 +2,8 @@ namespace UsefulHats
 {
     public class ModConfig
     {
+        public bool EnableHalloweenCostumes { get; set; } = true;
+        public bool EnableCostumeDialogue { get; set; } = true;
         public int CostumeFriendshipPoints { get; set; } = 25;
         public int CostumeKidFriendshipPoints { get; set; } = 50;
         public HashSet<string> CostumeKids { get; set; } = new() { "Vincent", "Jas", "Leo", "Morgan" };

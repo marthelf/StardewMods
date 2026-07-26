@@ -1,7 +1,7 @@
 {
   "Name": "Useful Hats",
   "Author": "ByLinnea",
-  "Version": "1.1.0",
+  "Version": "1.2.0",
   "Description": "Every hat gives themed stat buffs while worn. The rarer the hat, the stronger the buff. Fully configurable, works with custom hats too.",
   "UniqueID": "byLinnea.UsefulHats",
   "EntryDll": "UsefulHats.dll",

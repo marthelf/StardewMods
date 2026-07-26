@@ -22,6 +22,9 @@ namespace UsefulHats
         private static bool IsHalloween =>
             Game1.season == Season.Fall && Game1.dayOfMonth == 27;
 
+        private bool ShowCostumeTooltip =>
+            IsHalloween && this.Config.EnableHalloweenCostumes;
+
         public override void Entry(IModHelper helper)
         {
             this.Config = this.Helper.ReadConfig<ModConfig>();
@@ -118,7 +121,7 @@ namespace UsefulHats
                         if (value != 0)
                             parts.Add((value > 0 ? "+" : "") + $"{value} {name}");
                     }
-                    if (Context.IsWorldReady && IsHalloween && this.Config.CostumeHats.Contains(hatId))
+                    if (Context.IsWorldReady && this.ShowCostumeTooltip && this.Config.CostumeHats.Contains(hatId))
                     {
                         parts.Add(this.Helper.Translation.Get("costume.tooltip"));
                     }
@@ -133,6 +136,9 @@ namespace UsefulHats
         }
         private void CheckCostumeFriendship(Hat wornHat)
         {
+            if (!this.Config.EnableHalloweenCostumes)
+                return;
+
             if (!IsHalloween)
                 return;
 
@@ -175,8 +181,13 @@ namespace UsefulHats
                 this.costumeHandledToday.Add(name);
                 this.Monitor.Log($"{wornHat.DisplayName}: +{points} friendship with {name}", LogLevel.Debug);
 
-                if (this.pendingCostumeGreeting is null && !Game1.eventUp && !Game1.isFestival())
+                if (this.Config.EnableCostumeDialogue
+                    && this.pendingCostumeGreeting is null
+                    && !Game1.eventUp
+                    && !Game1.isFestival())
+                {
                     this.pendingCostumeGreeting = npc;
+                }
             }
         }
 
@@ -212,9 +223,9 @@ namespace UsefulHats
         }
         private void OnDayStarted(object? sender, DayStartedEventArgs e)
         {
-            if (IsHalloween != this.tooltipShowsCostume)
+            if (this.ShowCostumeTooltip != this.tooltipShowsCostume)
             {
-                this.tooltipShowsCostume = IsHalloween;
+                this.tooltipShowsCostume = this.ShowCostumeTooltip;
                 this.Helper.GameContent.InvalidateCache("Data/hats");
             }
             this.costumeHandledToday.Clear();
