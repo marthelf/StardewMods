@@ -4,7 +4,7 @@ namespace UsefulHats
     {
         public int CostumeFriendshipPoints { get; set; } = 25;
         public int CostumeKidFriendshipPoints { get; set; } = 50;
-        public HashSet<string> CostumeKids { get; set; } = new() { "Vincent", "Jas", "Leo" };
+        public HashSet<string> CostumeKids { get; set; } = new() { "Vincent", "Jas", "Leo", "Morgan" };
         public HashSet<string> CostumeHats { get; set; } = new()
         {
             // Masks & monsters

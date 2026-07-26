@@ -18,6 +18,7 @@ namespace UsefulHats
         private readonly HashSet<string> costumeHandledToday = new();
         private bool tooltipShowsCostume;
         private bool costumeSeeded;
+        private NPC? pendingCostumeGreeting;
         private static bool IsHalloween =>
             Game1.season == Season.Fall && Game1.dayOfMonth == 27;
 
@@ -88,6 +89,8 @@ namespace UsefulHats
             }
             if (wornHat is not null)
                 this.CheckCostumeFriendship(wornHat);
+
+            this.TryShowCostumeGreeting();
         }
         private void OnAssetRequested(object? sender, AssetRequestedEventArgs e)
         {
@@ -171,7 +174,34 @@ namespace UsefulHats
                 Game1.player.changeFriendship(points, npc);
                 this.costumeHandledToday.Add(name);
                 this.Monitor.Log($"{wornHat.DisplayName}: +{points} friendship with {name}", LogLevel.Debug);
+
+                if (this.pendingCostumeGreeting is null && !Game1.eventUp && !Game1.isFestival())
+                    this.pendingCostumeGreeting = npc;
             }
+        }
+
+        private void TryShowCostumeGreeting()
+        {
+            NPC? npc = this.pendingCostumeGreeting;
+            if (npc is null)
+                return;
+
+            if (Game1.activeClickableMenu is not null || Game1.eventUp || Game1.isFestival())
+                return;
+
+            this.pendingCostumeGreeting = null;
+
+            if (npc.currentLocation != Game1.currentLocation)
+                return;
+
+            Translation line = this.Helper.Translation.Get($"costume.dialogue.{npc.Name}");
+            string text = line.HasValue() ? line.ToString() : "";
+
+            // an empty entry means "not written yet" — fall back rather than showing a blank box
+            if (string.IsNullOrWhiteSpace(text))
+                text = this.Helper.Translation.Get("costume.dialogue.default").ToString();
+
+            Game1.DrawDialogue(new Dialogue(npc, $"Mods/byLinnea.UsefulHats/Costume/{npc.Name}", text));
         }
         private int GetCostumePoints(string npcName)
         {
@@ -189,6 +219,7 @@ namespace UsefulHats
             }
             this.costumeHandledToday.Clear();
             this.costumeSeeded = false;
+            this.pendingCostumeGreeting = null;
         }
         private void OnButtonPressed(object? sender, ButtonPressedEventArgs e)
         {
