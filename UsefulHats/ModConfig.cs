@@ -2,6 +2,33 @@ namespace UsefulHats
 {
     public class ModConfig
     {
+        public int CostumeFriendshipPoints { get; set; } = 25;
+        public int CostumeKidFriendshipPoints { get; set; } = 50;
+        public HashSet<string> CostumeKids { get; set; } = new() { "Vincent", "Jas", "Leo" };
+        public HashSet<string> CostumeHats { get; set; } = new()
+        {
+            // Masks & monsters
+            "8", "9", "10", "44", "48", "56", "67", "80", "86", "MummyMask",
+
+            // Animals
+            "31", "32", "42", "43", "49", "78", "91", "RaccoonHat", "SquidHat",
+
+            // Fantasy & folklore
+            "23", "40", "60", "70", "JesterHat", "JunimoHat", "LeprechuanHat",
+
+            // Armour & uniforms
+            "46", "50", "51", "93", "SpaceHelmet",
+
+            // Pirates
+            "62", "76", "85",
+
+            // Cowboys
+            "0", "33", "34", "37", "38", "73", "81", "83",
+
+            // Characters
+            "82"
+        };
+
         public Dictionary<string, HatStats> Hats { get; set; } = new()
         {
 

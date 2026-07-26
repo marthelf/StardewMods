@@ -15,6 +15,12 @@ namespace UsefulHats
 
         private string? lastAppliedHatId;
 
+        private readonly HashSet<string> costumeHandledToday = new();
+        private bool tooltipShowsCostume;
+        private bool costumeSeeded;
+        private static bool IsHalloween =>
+            Game1.season == Season.Fall && Game1.dayOfMonth == 27;
+
         public override void Entry(IModHelper helper)
         {
             this.Config = this.Helper.ReadConfig<ModConfig>();
@@ -26,6 +32,8 @@ namespace UsefulHats
             helper.Events.GameLoop.UpdateTicked += this.OnUpdateTicked;
 
             helper.Events.Content.AssetRequested += this.OnAssetRequested;
+
+            helper.Events.GameLoop.DayStarted += this.OnDayStarted;
         }
 
         private void OnUpdateTicked(object? sender, UpdateTickedEventArgs e)
@@ -49,12 +57,12 @@ namespace UsefulHats
             {
                 if (hasBuff)
                 {
-                    this.Monitor.Log($"Removed {lastAppliedHatId}.", LogLevel.Debug);
+                    this.Monitor.Log($"Removed {this.lastAppliedHatId}.", LogLevel.Debug);
                     Game1.player.buffs.Remove(HatBuffId);
-                    lastAppliedHatId = null;
+                    this.lastAppliedHatId = null;
                 }
             }
-            else if (!hasBuff || lastAppliedHatId != wornHatId)
+            else if (!hasBuff || this.lastAppliedHatId != wornHatId)
             {
                 Buff buff = new Buff(
                     id: HatBuffId,
@@ -76,8 +84,10 @@ namespace UsefulHats
                     });
                 Game1.player.applyBuff(buff);
                 this.Monitor.Log($"Applied {wornHat.DisplayName} buff",LogLevel.Debug);
-                lastAppliedHatId = wornHatId;
+                this.lastAppliedHatId = wornHatId;
             }
+            if (wornHat is not null)
+                this.CheckCostumeFriendship(wornHat);
         }
         private void OnAssetRequested(object? sender, AssetRequestedEventArgs e)
         {
@@ -105,6 +115,10 @@ namespace UsefulHats
                         if (value != 0)
                             parts.Add((value > 0 ? "+" : "") + $"{value} {name}");
                     }
+                    if (Context.IsWorldReady && IsHalloween && this.Config.CostumeHats.Contains(hatId))
+                    {
+                        parts.Add(this.Helper.Translation.Get("costume.tooltip"));
+                    }
 
                     if (parts.Count == 0)
                         continue;
@@ -113,6 +127,68 @@ namespace UsefulHats
                     data[hatId] = string.Join("/", fields);
                 }
             });
+        }
+        private void CheckCostumeFriendship(Hat wornHat)
+        {
+            if (!IsHalloween)
+                return;
+
+            if (!this.Config.CostumeHats.Contains(wornHat.ItemId))
+                return;
+
+            List<string> toAward = new();
+
+            if (!this.costumeSeeded)
+            {
+                foreach (var pair in Game1.player.friendshipData.Pairs)
+                {
+                    if (pair.Value.TalkedToToday)
+                        this.costumeHandledToday.Add(pair.Key);
+                }
+                this.costumeSeeded = true;
+            }
+
+            foreach (var pair in Game1.player.friendshipData.Pairs)
+            {
+                string name = pair.Key;
+                Friendship friendship = pair.Value;
+
+                if (!friendship.TalkedToToday)
+                    continue;
+                if (this.costumeHandledToday.Contains(name))
+                    continue;
+
+                toAward.Add(name);
+            }
+
+            foreach (string name in toAward)
+            {
+                NPC? npc = Game1.getCharacterFromName(name);
+                if (npc is null)
+                    continue;
+
+                int points = this.GetCostumePoints(name);
+                Game1.player.changeFriendship(points, npc);
+                this.costumeHandledToday.Add(name);
+                this.Monitor.Log($"{wornHat.DisplayName}: +{points} friendship with {name}", LogLevel.Debug);
+            }
+        }
+        private int GetCostumePoints(string npcName)
+        {
+            if (this.Config.CostumeKids.Contains(npcName))
+                return this.Config.CostumeKidFriendshipPoints;
+            else
+                return this.Config.CostumeFriendshipPoints;
+        }
+        private void OnDayStarted(object? sender, DayStartedEventArgs e)
+        {
+            if (IsHalloween != this.tooltipShowsCostume)
+            {
+                this.tooltipShowsCostume = IsHalloween;
+                this.Helper.GameContent.InvalidateCache("Data/hats");
+            }
+            this.costumeHandledToday.Clear();
+            this.costumeSeeded = false;
         }
         private void OnButtonPressed(object? sender, ButtonPressedEventArgs e)
         {
